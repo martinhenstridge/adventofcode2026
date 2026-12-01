@@ -3,5 +3,5 @@
 Run solutions as follows:
 
 ```
-uv run main.py [DAY]...
+uv run aoc [DAY]...
 ```
