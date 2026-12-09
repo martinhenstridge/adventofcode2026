@@ -69,54 +69,47 @@ def get_connections(board: Board, p: Coord) -> list[Connection]:
 
 def fill_known(original: Board) -> Board:
     board = original.copy()
-    placed = True
+    placed = len(board)
 
     while placed:
-        placed = False
+        placed = 0
+
         for p, t in board.items():
             if t != ".":
                 continue
 
+            placed += 1
             match get_connections(board, p):
                 # Connects on two sides
                 case [Connection.CONNECTS, Connection.CONNECTS, _, _]:
                     board[p] = "|"
-                    placed = True
                 case [_, _, Connection.CONNECTS, Connection.CONNECTS]:
                     board[p] = "-"
-                    placed = True
                 case [Connection.CONNECTS, _, Connection.CONNECTS, _]:
                     board[p] = "J"
-                    placed = True
                 case [Connection.CONNECTS, _, _, Connection.CONNECTS]:
                     board[p] = "L"
-                    placed = True
                 case [_, Connection.CONNECTS, Connection.CONNECTS, _]:
                     board[p] = "7"
-                    placed = True
                 case [_, Connection.CONNECTS, _, Connection.CONNECTS]:
                     board[p] = "F"
-                    placed = True
 
                 # Blocked on two sides
                 case [Connection.BLOCKED, Connection.BLOCKED, _, _]:
                     board[p] = "-"
-                    placed = True
                 case [_, _, Connection.BLOCKED, Connection.BLOCKED]:
                     board[p] = "|"
-                    placed = True
                 case [Connection.BLOCKED, _, Connection.BLOCKED, _]:
                     board[p] = "F"
-                    placed = True
                 case [Connection.BLOCKED, _, _, Connection.BLOCKED]:
                     board[p] = "7"
-                    placed = True
                 case [_, Connection.BLOCKED, Connection.BLOCKED, _]:
                     board[p] = "L"
-                    placed = True
                 case [_, Connection.BLOCKED, _, Connection.BLOCKED]:
                     board[p] = "J"
-                    placed = True
+
+                case _:
+                    placed -= 1
 
     return board
 
