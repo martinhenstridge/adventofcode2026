@@ -4,7 +4,7 @@ from enum import Enum
 type Coord = tuple[int, int]
 type Board = dict[Coord, str]
 
-class Connection(Enum):
+class N(Enum):
     UNKNOWN = 0
     CONNECTS = 1
     BLOCKED = 2
@@ -32,6 +32,8 @@ BLOCKED_FROM = (
 )
 
 MICROSECONDS = {
+    ".": 0,
+    "#": 0,
     "|": 2,
     "-": 3,
     "F": 5,
@@ -49,18 +51,18 @@ def parse_board(text: str) -> Board:
     return board
 
 
-def get_connections(board: Board, p: Coord) -> list[Connection]:
-    connections: list[Connection] = [Connection.UNKNOWN] * 4
+def get_neighbours(board: Board, p: Coord) -> list[N]:
+    connections: list[N] = [N.UNKNOWN] * 4
 
     for i, d in enumerate(DIRECTIONS):
         q = (p[0] + d[0], p[1] + d[1])
         n = board.get(q, "#")
         if n == ".":
-            connections[i] = Connection.UNKNOWN
+            connections[i] = N.UNKNOWN
         elif n in CONNECTS_FROM[i]:
-            connections[i] = Connection.CONNECTS
+            connections[i] = N.CONNECTS
         elif n in BLOCKED_FROM[i]:
-            connections[i] = Connection.BLOCKED
+            connections[i] = N.BLOCKED
         else:
             raise ValueError(n)
 
@@ -78,34 +80,38 @@ def fill_known(original: Board) -> Board:
             if t != ".":
                 continue
 
+            neighbours = get_neighbours(board, p)
+            if neighbours.count(N.UNKNOWN) > 2:
+                continue
+
             placed += 1
-            match get_connections(board, p):
+            match neighbours:
                 # Connects on two sides
-                case [Connection.CONNECTS, Connection.CONNECTS, _, _]:
+                case [N.CONNECTS, N.CONNECTS, _, _]:
                     board[p] = "|"
-                case [_, _, Connection.CONNECTS, Connection.CONNECTS]:
+                case [_, _, N.CONNECTS, N.CONNECTS]:
                     board[p] = "-"
-                case [Connection.CONNECTS, _, Connection.CONNECTS, _]:
+                case [N.CONNECTS, _, N.CONNECTS, _]:
                     board[p] = "J"
-                case [Connection.CONNECTS, _, _, Connection.CONNECTS]:
+                case [N.CONNECTS, _, _, N.CONNECTS]:
                     board[p] = "L"
-                case [_, Connection.CONNECTS, Connection.CONNECTS, _]:
+                case [_, N.CONNECTS, N.CONNECTS, _]:
                     board[p] = "7"
-                case [_, Connection.CONNECTS, _, Connection.CONNECTS]:
+                case [_, N.CONNECTS, _, N.CONNECTS]:
                     board[p] = "F"
 
                 # Blocked on two sides
-                case [Connection.BLOCKED, Connection.BLOCKED, _, _]:
+                case [N.BLOCKED, N.BLOCKED, _, _]:
                     board[p] = "-"
-                case [_, _, Connection.BLOCKED, Connection.BLOCKED]:
+                case [_, _, N.BLOCKED, N.BLOCKED]:
                     board[p] = "|"
-                case [Connection.BLOCKED, _, Connection.BLOCKED, _]:
+                case [N.BLOCKED, _, N.BLOCKED, _]:
                     board[p] = "F"
-                case [Connection.BLOCKED, _, _, Connection.BLOCKED]:
+                case [N.BLOCKED, _, _, N.BLOCKED]:
                     board[p] = "7"
-                case [_, Connection.BLOCKED, Connection.BLOCKED, _]:
+                case [_, N.BLOCKED, N.BLOCKED, _]:
                     board[p] = "L"
-                case [_, Connection.BLOCKED, _, Connection.BLOCKED]:
+                case [_, N.BLOCKED, _, N.BLOCKED]:
                     board[p] = "J"
 
                 case _:
@@ -118,7 +124,7 @@ def calculate_board_microseconds(board: Board) -> int:
     total = 0
     for p, t in board.items():
         factor = 1 + p[0] + 1000 * p[1]
-        total += factor * MICROSECONDS.get(t, 0)
+        total += factor * MICROSECONDS[t]
     return total
 
 
