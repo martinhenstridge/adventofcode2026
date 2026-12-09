@@ -1,10 +1,8 @@
-from collections import defaultdict
-from typing import Any, Literal
+from typing import Any
 from enum import Enum
 
 type Coord = tuple[int, int]
 type Board = dict[Coord, str]
-type Neighbours = tuple[str, ...]
 
 class Connection(Enum):
     UNKNOWN = 0
@@ -51,13 +49,6 @@ def parse_board(text: str) -> Board:
     return board
 
 
-def get_neighbours(board: Board, p: Coord) -> Neighbours:
-    return tuple(
-        board.get((p[0] + d[0], p[1] + d[1]), "#")
-        for d in DIRECTIONS
-    )
-
-
 def get_connections(board: Board, p: Coord) -> list[Connection]:
     connections: list[Connection] = [Connection.UNKNOWN] * 4
 
@@ -76,24 +67,10 @@ def get_connections(board: Board, p: Coord) -> list[Connection]:
     return connections
 
 
-def calculate_board_microseconds(board: Board) -> int:
-    total = 0
-    for p, t in board.items():
-        print(p, t)
-        factor = 1 + p[0] + 1000 * p[1]
-        total += factor * MICROSECONDS.get(t, 0)
-    return total
-
-
-def run(text: str) -> tuple[Any, Any]:
-    #text = TEXT2
-    board = parse_board(text)
-
-    #neighbours = get_neighbours(board, (0, 0))
-    #for n in neighbours:
-    #    print(n)
-
+def fill_known(original: Board) -> Board:
+    board = original.copy()
     placed = True
+
     while placed:
         placed = False
         for p, t in board.items():
@@ -141,12 +118,28 @@ def run(text: str) -> tuple[Any, Any]:
                     board[p] = "J"
                     placed = True
 
-    #for k, v in board.items():
-    #    print(k, v)
+    return board
+
+
+def calculate_board_microseconds(board: Board) -> int:
+    total = 0
+    for p, t in board.items():
+        factor = 1 + p[0] + 1000 * p[1]
+        total += factor * MICROSECONDS.get(t, 0)
+    return total
+
+
+def run(text: str) -> tuple[Any, Any]:
+    #text = TEXT2
+    board = parse_board(text)
+
+    board = fill_known(board)
 
     microseconds = calculate_board_microseconds(board)
+    #draw(board)
 
     return microseconds, None
+
 
 TEXT0 = """\
 F-7
@@ -176,3 +169,28 @@ L...#...-.
 ..||..-.-.
 ..........
 """
+
+CHARS = {
+    "|": "\u2502",
+    "-": "\u2500",
+    "F": "\u256d",
+    "7": "\u256e",
+    "L": "\u2570",
+    "J": "\u256f",
+    "#": "\u25a0",
+    ".": "\u00b7",
+}
+
+def draw(board: Board) -> None:
+    rows = 1 + max(p[0] for p in board)
+    cols = 1 + max(p[1] for p in board)
+
+    chars = []
+    for _ in range(rows):
+        chars.append([""] * cols)
+
+    chars = [[None for _ in range(cols)] for _ in range(rows)]
+    for (r, c), t in board.items():
+        chars[r][c] = CHARS[t]
+    for row in chars:
+        print("".join(row))
