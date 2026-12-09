@@ -1,8 +1,9 @@
-from typing import Any
 from enum import Enum
+from typing import Any
 
 type Coord = tuple[int, int]
 type Board = dict[Coord, str]
+
 
 class N(Enum):
     UNKNOWN = 0
@@ -63,10 +64,51 @@ def get_neighbours(board: Board, p: Coord) -> list[N]:
             connections[i] = N.CONNECTS
         elif n in BLOCKED_FROM[i]:
             connections[i] = N.BLOCKED
-        else:
-            raise ValueError(n)
 
     return connections
+
+
+def find_options(board: Board, p: Coord) -> set[str]:
+    r, c = p
+    ns = [board.get((r + dr, c + dc), "#") for (dr, dc) in DIRECTIONS]
+
+    options = {"|", "-", "F", "7", "L", "J"}
+
+    if ns[0] in CONNECTS_FROM[0]:
+        options.discard("-")
+        options.discard("F")
+        options.discard("7")
+    if ns[1] in CONNECTS_FROM[1]:
+        options.discard("-")
+        options.discard("L")
+        options.discard("J")
+    if ns[2] in CONNECTS_FROM[2]:
+        options.discard("|")
+        options.discard("F")
+        options.discard("L")
+    if ns[3] in CONNECTS_FROM[3]:
+        options.discard("|")
+        options.discard("7")
+        options.discard("J")
+
+    if ns[0] in BLOCKED_FROM[0]:
+        options.discard("|")
+        options.discard("L")
+        options.discard("J")
+    if ns[1] in BLOCKED_FROM[1]:
+        options.discard("|")
+        options.discard("F")
+        options.discard("7")
+    if ns[2] in BLOCKED_FROM[2]:
+        options.discard("-")
+        options.discard("7")
+        options.discard("J")
+    if ns[3] in BLOCKED_FROM[3]:
+        options.discard("-")
+        options.discard("F")
+        options.discard("L")
+
+    return options
 
 
 def fill_known(original: Board) -> Board:
@@ -129,13 +171,20 @@ def calculate_board_microseconds(board: Board) -> int:
 
 
 def run(text: str) -> tuple[Any, Any]:
-    #text = TEXT2
+    text = TEXT2
     board = parse_board(text)
 
     board = fill_known(board)
 
     microseconds = calculate_board_microseconds(board)
-    #draw(board)
+    draw(board)
+
+    for p, t in board.items():
+        if t != ".":
+            continue
+        options = find_options(board, p)
+        print(p, options)
+        input()
 
     return microseconds, None
 
@@ -179,6 +228,7 @@ CHARS = {
     "#": "\u25a0",
     ".": "\u00b7",
 }
+
 
 def draw(board: Board) -> None:
     rows = 1 + max(p[0] for p in board)
