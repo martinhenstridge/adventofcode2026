@@ -175,16 +175,22 @@ def run(text: str) -> tuple[Any, Any]:
     board = parse_board(text)
 
     board = fill_known(board)
+    draw(board)
 
     microseconds = calculate_board_microseconds(board)
-    draw(board)
 
     for p, t in board.items():
         if t != ".":
             continue
         options = find_options(board, p)
-        print(p, options)
-        input()
+
+        for o in options:
+            print(o)
+            b = board.copy()
+            b[p] = o
+            b = fill_known(b)
+            draw(b)
+        break
 
     return microseconds, None
 
