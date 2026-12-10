@@ -170,29 +170,107 @@ def calculate_board_microseconds(board: Board) -> int:
     return total
 
 
+def loop_size(board: Board, start: Coord) -> int:
+    p = start
+    match board[p]:
+        case "#" | ".":
+            return 0
+        case "|":
+            d = (+1, 0)
+        case "-":
+            d = (0, +1)
+        case "F":
+            d = (0, +1)
+        case "7":
+            d = (0, -1)
+        case "L":
+            d = (0, +1)
+        case "J":
+            d = (0, -1)
+
+    count = 0
+    while True:
+        p = p[0] + d[0], p[1] + d[1]
+
+        count += 1
+        if p == start:
+            return count
+
+        match board[p]:
+            case "." | "#":
+                return 0
+            case "|" | "-":
+                pass
+            case "F":
+                d = (0, +1) if d == (-1, 0) else (+1, 0)
+            case "7":
+                d = (0, -1) if d == (-1, 0) else (+1, 0)
+            case "L":
+                d = (0, +1) if d == (+1, 0) else (-1, 0)
+            case "J":
+                d = (0, -1) if d == (+1, 0) else (-1, 0)
+
+
+def pick_unknown(board: Board) -> Coord:
+    for p, t in board.items():
+        if t == ".":
+            return p
+    assert False
+
+
+def fill_all(board: Board) -> Board:
+    target = len(board) - sum(1 for t in board.values() if t == "#")
+    print(f"{target=}")
+
+    while "." in board.values():
+        p = pick_unknown(board)
+        options = find_options(board, p)
+        print(p, options)
+
+        changed = False
+        for o in sorted(options):
+            b = board.copy()
+            b[p] = o
+            b = fill_known(b)
+
+            loop = False
+            for q in b:
+                size = loop_size(b, q)
+                if size == target:
+                    return b
+                elif size != 0:
+                    print("  loop", o, size)
+                    loop = True
+                    draw(b)
+                    break
+            if not loop:
+                board = b
+                changed = True
+                break
+
+        if not changed:
+            draw(board)
+            for o in options:
+                print()
+                b = board.copy()
+                b[p] = o
+                b = fill_known(b)
+                draw(b)
+            assert False
+    assert False
+
+
 def run(text: str) -> tuple[Any, Any]:
     text = TEXT2
     board = parse_board(text)
 
     board = fill_known(board)
-    draw(board)
+    microseconds1 = calculate_board_microseconds(board)
 
-    microseconds = calculate_board_microseconds(board)
+    filled = fill_all(board)
+    microseconds2 = calculate_board_microseconds(filled)
 
-    for p, t in board.items():
-        if t != ".":
-            continue
-        options = find_options(board, p)
-
-        for o in options:
-            print(o)
-            b = board.copy()
-            b[p] = o
-            b = fill_known(b)
-            draw(b)
-        break
-
-    return microseconds, None
+    return microseconds1, microseconds2
 
 
 TEXT0 = """\
@@ -247,5 +325,5 @@ def draw(board: Board) -> None:
     chars = [[None for _ in range(cols)] for _ in range(rows)]
     for (r, c), t in board.items():
         chars[r][c] = CHARS[t]
-    for row in chars:
-        print("".join(row))
+    for i, row in enumerate(chars):
+        print(f"{i:0>3}", "".join(row))
